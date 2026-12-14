@@ -1,0 +1,8 @@
+{
+  "appId": "com.othman.mizan",
+  "appName": "Mizan",
+  "webDir": "www",
+  "backgroundColor": "#060a13",
+  "server": { "androidScheme": "https" },
+  "android": { "backgroundColor": "#060a13" }
+}
