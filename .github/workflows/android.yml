@@ -1,0 +1,54 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Create the Android project
+        run: |
+          npx cap add android
+          npx @capacitor/assets generate --android --iconBackgroundColor '#060a13' --iconBackgroundColorDark '#060a13' --splashBackgroundColor '#060a13' --splashBackgroundColorDark '#060a13'
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Sign with the fixed key (so updates install over the old version)
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cp android/app/build/outputs/apk/debug/app-debug.apk mizan.apk
+          "$BT/apksigner" sign --ks signing/mizan.jks --ks-pass pass:mizan-personal --key-pass pass:mizan-personal --ks-key-alias mizan mizan.apk
+          "$BT/apksigner" verify --print-certs mizan.apk | head -3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mizan-APK
+          path: mizan.apk
+          retention-days: 90
